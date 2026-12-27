@@ -91,6 +91,8 @@ On RPC requests, the publish span is not closed until a response is received fro
 
 A custom `"messaging.rabbitmq.message.rpc": true` attribute is added to the span.
 
+The RPC publish span and the reply span also get `"messaging.rabbitmq.message.direct_reply_to"`: `true` when the RPC uses RabbitMQ [Direct Reply-to](https://www.rabbitmq.com/docs/direct-reply-to) (arnavmq 1.0 and later), `false` when it uses a named reply queue. On the reply span, `messaging.rabbitmq.destination.routing_key` then holds the broker-generated `amq.rabbitmq.reply-to.<suffix>`.
+
 ```plaintext
  PUBLISH (root, producer, ends when replied)
 |-----------------------------|

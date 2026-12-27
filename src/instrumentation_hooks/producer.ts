@@ -2,7 +2,13 @@ import { safeExecuteInTheMiddle } from '@opentelemetry/instrumentation';
 import { Span, SpanKind, SpanStatusCode, Tracer, context, diag, propagation, trace } from '@opentelemetry/api';
 import type { Producer, ProducerHooks } from 'arnavmq';
 import { ArnavmqInstrumentationConfig, InstrumentedConnection } from '../types';
-import { CONNECTION_ATTRIBUTES, DEFAULT_EXCHANGE_NAME, MESSAGE_PUBLISH_SPAN } from '../consts';
+import {
+  CONNECTION_ATTRIBUTES,
+  DEFAULT_EXCHANGE_NAME,
+  DIRECT_REPLY_TO_ATTRIBUTE,
+  MESSAGE_PUBLISH_SPAN,
+} from '../consts';
+import { isDirectReplyTo } from '../direct_reply_to';
 
 async function getPublishSpan(tracer: Tracer, producer: Producer, e: ProducerHooks.ProduceInfo): Promise<Span> {
   const msgProperties = e.properties as typeof e.properties & {
@@ -31,6 +37,8 @@ async function getPublishSpan(tracer: Tracer, producer: Producer, e: ProducerHoo
         'messaging.message.id': msgProperties.messageId,
         'messaging.operation': 'publish',
         'messaging.message.body.size': e.parsedMessage.byteLength,
+        // arnavmq >= 1.0 sets the RPC's replyTo before this hook; older versions leave it unset.
+        ...(msgProperties.rpc && { [DIRECT_REPLY_TO_ATTRIBUTE]: isDirectReplyTo(msgProperties.replyTo) }),
       },
     });
     msgProperties[MESSAGE_PUBLISH_SPAN] = publishSpan;
