@@ -6,10 +6,12 @@ import { ArnavmqInstrumentationConfig, InstrumentedConnection } from '../types';
 import {
   CONNECTION_ATTRIBUTES,
   DEFAULT_EXCHANGE_NAME,
+  DIRECT_REPLY_TO_ATTRIBUTE,
   MESSAGE_RPC_REPLY_STORED_SPAN,
   MESSAGE_STORED_SPAN,
   RPC_REPLY_DESTINATION_NAME,
 } from '../consts';
+import { isDirectReplyTo } from '../direct_reply_to';
 
 export function getBeforeProcessMessageHook(
   config: ArnavmqInstrumentationConfig,
@@ -119,6 +121,7 @@ export function getBeforeRpcReplyHook(
           'messaging.operation': 'publish',
           'messaging.message.body.size': e.serializedReply.byteLength,
           'messaging.rabbitmq.message.rpc': true,
+          [DIRECT_REPLY_TO_ATTRIBUTE]: isDirectReplyTo(receiveProperties.replyTo),
         },
       },
       parentContext,

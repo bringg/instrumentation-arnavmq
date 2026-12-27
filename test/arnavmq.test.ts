@@ -1,5 +1,5 @@
 import { resetSpans, getSpans, TestSpans } from './setup_test_instrumentation';
-import { assertSpanAttributes, produceMessage, produceRpcAndRetryTwice } from './utils';
+import { ARNAVMQ_USES_DIRECT_REPLY_TO, assertSpanAttributes, produceMessage, produceRpcAndRetryTwice } from './utils';
 import { DEFAULT_EXCHANGE_NAME, RPC_REPLY_DESTINATION_NAME } from '../src/consts';
 import amq from 'arnavmq';
 
@@ -43,6 +43,7 @@ describe('arnavmq', function () {
         bodySize: publishInfo.parsedMessage.byteLength,
         name: `${DEFAULT_EXCHANGE_NAME} -> ${queue} publish rpc`,
         correlationId: publishInfo.properties.correlationId,
+        directReplyTo: ARNAVMQ_USES_DIRECT_REPLY_TO,
       });
     });
 
@@ -56,6 +57,7 @@ describe('arnavmq', function () {
         bodySize: publishInfo.parsedMessage.byteLength,
         name: `${DEFAULT_EXCHANGE_NAME} -> ${queue} publish rpc`,
         correlationId: publishInfo.properties.correlationId,
+        directReplyTo: ARNAVMQ_USES_DIRECT_REPLY_TO,
       });
     });
   });
@@ -145,7 +147,7 @@ describe('arnavmq', function () {
       const rpcInfo = testSpans.rpc[0].info;
       assertSpanAttributes(
         testSpans.rpc[0].span,
-        publishInfo.properties.replyTo,
+        rpcInfo.receiveProperties.replyTo,
         'publish',
         { rpc: true },
         {
@@ -153,6 +155,7 @@ describe('arnavmq', function () {
           bodySize: rpcInfo.serializedReply.byteLength,
           correlationId: rpcInfo.receiveProperties.correlationId,
           temporary: true,
+          directReplyTo: ARNAVMQ_USES_DIRECT_REPLY_TO,
           parent: receiveSpan.spanContext().spanId,
         },
       );
@@ -174,7 +177,7 @@ describe('arnavmq', function () {
       const rpcInfo = testSpans.rpc[0].info;
       assertSpanAttributes(
         testSpans.rpc[0].span,
-        publishInfo.properties.replyTo,
+        rpcInfo.receiveProperties.replyTo,
         'publish',
         { rpc: true },
         {
@@ -182,6 +185,7 @@ describe('arnavmq', function () {
           bodySize: rpcInfo.serializedReply.byteLength,
           correlationId: rpcInfo.receiveProperties.correlationId,
           temporary: true,
+          directReplyTo: ARNAVMQ_USES_DIRECT_REPLY_TO,
           parent: successReceive.span.spanContext().spanId,
         },
       );

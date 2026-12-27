@@ -5,6 +5,14 @@ import type * as arnavmq from 'arnavmq';
 import { TestableSpan } from './setup_test_instrumentation';
 import { DEFAULT_EXCHANGE_NAME } from '../src/consts';
 
+/**
+ * arnavmq 1.0 made RPC use RabbitMQ Direct Reply-to, where earlier versions use named reply queues.
+ * The instrumentation reports which one it saw, so what RPC spans must say depends on the installed major.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const installedArnavmqMajor = Number(String(require('arnavmq/package.json').version).split('.')[0]);
+export const ARNAVMQ_USES_DIRECT_REPLY_TO = installedArnavmqMajor >= 1;
+
 export async function produceMessage(queue: string, arnavmq: arnavmq.Arnavmq, rpc: boolean) {
   let resolveReceivedPromise: (value: unknown) => void;
   const receivedPromise = new Promise((resolve) => {
@@ -71,6 +79,8 @@ export function assertSpanAttributes(
     bodySize: number;
     correlationId: string;
     temporary: boolean;
+    /** Pass for RPC publish and reply spans: the expected `messaging.rabbitmq.message.direct_reply_to`. */
+    directReplyTo: boolean;
   }>,
 ) {
   expect(queue).not.to.be.empty;
@@ -101,6 +111,9 @@ export function assertSpanAttributes(
   }
   if ('temporary' in options) {
     expectedAttributes['messaging.destination.temporary'] = options.temporary;
+  }
+  if ('directReplyTo' in options) {
+    expectedAttributes['messaging.rabbitmq.message.direct_reply_to'] = options.directReplyTo;
   }
   if ('name' in options) {
     expect(span.name).to.equal(options.name);
